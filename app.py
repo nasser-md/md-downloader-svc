@@ -56,7 +56,7 @@ def resolve(url):
         video_only = (vcodec not in ("none", "unknown")) and (acodec == "none")
         if video_only:
             kind = "video"
-            label = (f"{height}p فيديو بدون صوت" if height else "فيديو بدون صوت")
+            label = (f"{height}p" if height else "فيديو")
         elif vcodec != "none" and acodec != "none":
             if height:
                 label = f"{height}p"
