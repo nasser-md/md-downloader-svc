@@ -53,7 +53,11 @@ def resolve(url):
             pass
         height = f.get("height") or 0
         note = (f.get("format_note") or "").strip()
-        if vcodec != "none" and acodec != "none":
+        video_only = (vcodec not in ("none", "unknown")) and (acodec == "none")
+        if video_only:
+            kind = "video"
+            label = (f"{height}p فيديو بدون صوت" if height else "فيديو بدون صوت")
+        elif vcodec != "none" and acodec != "none":
             if height:
                 label = f"{height}p"
             elif note and note.lower() not in ("video", "sd", "hd"):
@@ -173,8 +177,12 @@ class H(BaseHTTPRequestHandler):
         tmp = tempfile.mkdtemp()
         path = None
         try:
-            o = opts(format=fid or "best", outtmpl=os.path.join(tmp, "out.%(ext)s"),
-                     skip_download=False, noprogress=True)
+            sel = fid or "best"
+            if fid:
+                # لو الفورمت فيديو بس، نضيف الصوت ونعمل دمج (محتاج ffmpeg)
+                sel = f"{fid}+bestaudio/{fid}/best"
+            o = opts(format=sel, outtmpl=os.path.join(tmp, "out.%(ext)s"),
+                     skip_download=False, noprogress=True, merge_output_format="mp4")
             with yt_dlp.YoutubeDL(o) as ydl:
                 info = ydl.extract_info(url, download=True)
                 if info.get("_type") == "playlist":
